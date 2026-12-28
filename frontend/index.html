@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ResumeIQ AI — Career Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar">
+  <div class="brand"><div class="brand-mark">R</div><div><b>ResumeIQ</b><small>AI CAREER ASSISTANT</small></div></div>
+  <button class="new-chat" id="newChat">＋ <span>New conversation</span></button>
+  <div class="side-label">WORKSPACE</div>
+  <button class="nav-item active" data-view="chat"><span>◈</span> AI Assistant</button>
+  <button class="nav-item" data-view="analysis"><span>▤</span> Resume analysis</button>
+  <button class="nav-item" data-view="interview"><span>◎</span> Mock interview</button>
+  <div class="sidebar-bottom"><div class="status-dot"></div><span>AI workspace ready</span><span class="version">V1.0</span></div>
+</aside>
+<main class="main">
+<header class="topbar"><div><span class="eyebrow">YOUR PERSONAL CAREER COPILOT</span><h1 id="pageTitle">AI Assistant</h1></div><div class="top-actions"><span class="secure-pill">✦ Gemini powered</span><div class="avatar">A</div></div></header>
+<section class="content">
+<div class="left-column">
+  <div class="welcome" id="welcome"><div class="sparkle">✦</div><h2>Make your next move<br><em>your best move.</em></h2><p>Upload your resume, tell me what role you're targeting, and let's get you interview-ready.</p></div>
+  <div class="chat-panel" id="chatPanel">
+    <div class="messages" id="messages"><div class="message assistant"><div class="bot-avatar">✦</div><div class="bubble"><b>Hey! I'm ResumeIQ.</b><br>Upload your resume and share the role you're aiming for. I can review your experience, compare it with a job description, and run a personalized mock interview.</div></div></div>
+    <div class="composer-wrap">
+      <div class="attachment-row" id="attachmentRow"><span id="fileName">No resume uploaded</span><label class="upload-button" for="resumeFile">＋ Upload PDF</label><input id="resumeFile" type="file" accept="application/pdf"></div>
+      <div class="composer"><textarea id="chatInput" rows="1" placeholder="Ask about your resume or career..."></textarea><button id="sendBtn" class="send-btn">➤</button></div>
+      <div class="composer-foot">ResumeIQ can make mistakes. Verify important career decisions.</div>
+    </div>
+  </div>
+</div>
+<aside class="right-rail">
+  <div class="rail-card"><div class="card-heading"><span>YOUR SESSION</span><span class="live-tag">● LIVE</span></div><div class="resume-state" id="resumeState"><div class="file-icon">PDF</div><div><b>No resume yet</b><small>Upload a PDF to begin</small></div></div><div class="rail-divider"></div><label class="field-label" for="roleInput">TARGET JOB ROLE</label><input id="roleInput" class="rail-input" placeholder="e.g. AI/ML Engineer"><label class="field-label" for="jobInput">JOB DESCRIPTION</label><textarea id="jobInput" class="rail-textarea" placeholder="Paste the job description here..."></textarea><button class="primary-btn full" id="matchBtn">Analyse job match <span>→</span></button></div>
+  <div class="rail-card mini-card"><div class="mini-icon">◎</div><div><b>Mock interview</b><p>Practice with questions tailored to your resume and target role.</p><button class="text-btn" id="startInterviewBtn">Prepare interview →</button></div></div>
+  <div class="privacy-note">♢ &nbsp;Your resume is processed by this local app and sent to Gemini when AI analysis is requested. Avoid uploading sensitive personal data.</div>
+</aside>
+</section>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="/script.js"></script>
+</body></html>
