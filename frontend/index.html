@@ -23,6 +23,69 @@
 <section class="content">
 <div class="left-column">
   <div class="welcome" id="welcome"><div class="sparkle">✦</div><h2>Make your next move<br><em>your best move.</em></h2><p>Upload your resume, tell me what role you're targeting, and let's get you interview-ready.</p></div>
+  <div class="analysis-dashboard" id="analysisDashboard" hidden>
+
+    <div class="analysis-header">
+        <div>
+            <span class="eyebrow">AI RESUME INTELLIGENCE</span>
+            <h2>Your Resume Analysis</h2>
+            <p>Detailed insights and recommendations based on your resume.</p>
+        </div>
+
+        <button class="primary-btn" id="analyseResumeBtn">
+            Analyse Resume →
+        </button>
+    </div>
+
+    <div id="analysisResults" hidden>
+
+        <div class="analysis-card">
+            <h3>Candidate Profile</h3>
+            <div id="candidateProfile"></div>
+        </div>
+
+        <div class="analysis-card">
+            <h3>Technical Skills</h3>
+            <div id="technicalSkills"></div>
+        </div>
+
+        <div class="analysis-card">
+            <h3>Soft Skills</h3>
+            <div id="softSkills"></div>
+        </div>
+
+        <div class="analysis-card">
+            <h3>Education</h3>
+            <div id="educationDetails"></div>
+        </div>
+
+        <div class="analysis-card">
+            <h3>Projects & Experience</h3>
+            <div id="projectsExperience"></div>
+        </div>
+
+        <div class="analysis-card">
+            <h3>Resume Strengths</h3>
+            <div id="resumeStrengths"></div>
+        </div>
+
+        <div class="analysis-card">
+            <h3>Areas to Improve</h3>
+            <div id="resumeWeaknesses"></div>
+        </div>
+
+        <div class="analysis-card">
+            <h3>Recommendations</h3>
+            <div id="resumeImprovements"></div>
+        </div>
+
+        <div class="analysis-card">
+            <h3>Improved Professional Summary</h3>
+            <div id="improvedSummary"></div>
+        </div>
+
+    </div>
+</div>
   <div class="chat-panel" id="chatPanel">
     <div class="messages" id="messages"><div class="message assistant"><div class="bot-avatar">✦</div><div class="bubble"><b>Hey! I'm ResumeIQ.</b><br>Upload your resume and share the role you're aiming for. I can review your experience, compare it with a job description, and run a personalized mock interview.</div></div></div>
     <div class="composer-wrap">
