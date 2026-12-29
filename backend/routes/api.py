@@ -1,4 +1,10 @@
 import uuid
+import time
+
+from backend.services.mock_test_service import (
+    generate_mock_test,
+    evaluate_written_answers
+)
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException
 from pydantic import BaseModel, Field
 from backend.services.pdf_service import extract_pdf_text
@@ -10,6 +16,7 @@ from backend.database import save_resume, save_interview, save_answer
 router = APIRouter()
 resume_cache = {}
 interview_cache = {}
+mock_test_cache = {}
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=8000)
@@ -29,6 +36,17 @@ class StartInterviewRequest(BaseModel):
 class AnswerRequest(BaseModel):
     interview_id: str
     answer: str = Field(min_length=1, max_length=10000)
+
+   
+
+class StartMockTestRequest(BaseModel):
+    resume_id: str
+    difficulty: str = "Medium"
+
+
+class SubmitMockTestRequest(BaseModel):
+    test_id: str
+    answers: dict[str, str]
 
 @router.get("/status")
 def status():
@@ -123,3 +141,123 @@ async def interview_report(interview_id: str):
     if session["index"] < len(session["questions"]):
         raise HTTPException(400, "Complete all interview questions before viewing the report.")
     return await build_report(session["answers"], session["role"])
+
+
+@router.post("/mock-test/start")
+async def start_mock_test(req: StartMockTestRequest):
+    item = resume_cache.get(req.resume_id)
+
+    if not item:
+        raise HTTPException(404, "Please upload your resume again.")
+
+    if not gemini_ready():
+        raise HTTPException(503, "Gemini API is not configured.")
+
+    difficulty = req.difficulty.capitalize()
+    durations = {"Easy": 45, "Medium": 60, "Hard": 75}
+
+    if difficulty not in durations:
+        raise HTTPException(400, "Invalid difficulty.")
+
+    try:
+        questions = await generate_mock_test(item["text"], difficulty)
+    except Exception as exc:
+        raise HTTPException(502, f"Question generation failed: {exc}")
+
+    test_id = str(uuid.uuid4())
+
+    mock_test_cache[test_id] = {
+        "resume_id": req.resume_id,
+        "difficulty": difficulty,
+        "questions": questions,
+        "started_at": time.time(),
+        "duration_seconds": durations[difficulty] * 60,
+        "submitted": False
+    }
+
+    public_questions = []
+
+    for q in questions:
+        public_questions.append({
+            key: value for key, value in q.items()
+            if key not in ("correct_answer", "explanation")
+        })
+
+    return {
+        "test_id": test_id,
+        "difficulty": difficulty,
+        "duration_minutes": durations[difficulty],
+        "total_questions": 30,
+        "questions": public_questions
+    }
+
+
+@router.post("/mock-test/submit")
+async def submit_mock_test(req: SubmitMockTestRequest):
+    session = mock_test_cache.get(req.test_id)
+
+    if not session:
+        raise HTTPException(404, "Test session not found.")
+
+    if session["submitted"]:
+        raise HTTPException(400, "Test already submitted.")
+
+    timed_out = (
+        time.time() - session["started_at"]
+        > session["duration_seconds"]
+    )
+
+    answers = {} if timed_out else req.answers
+
+    questions = session["questions"]
+
+    try:
+        written_results = await evaluate_written_answers(
+            questions, answers
+        )
+    except Exception as exc:
+        raise HTTPException(502, f"Evaluation failed: {exc}")
+
+    total_score = 0.0
+    mcq_correct = 0
+    results = []
+
+    for q in questions:
+        qid = q["id"]
+        answer = str(answers.get(str(qid), "")).strip()
+
+        if q["type"] == "mcq":
+            correct = answer == str(q["correct_answer"]).strip()
+            score = 1.0 if correct else 0.0
+
+            if correct:
+                mcq_correct += 1
+
+            feedback = q.get("explanation", "")
+        else:
+            evaluation = written_results.get(qid, {})
+            score = evaluation.get("score", 0.0)
+            feedback = evaluation.get("feedback", "")
+
+        total_score += score
+
+        results.append({
+            "id": qid,
+            "type": q["type"],
+            "question": q["question"],
+            "your_answer": answer,
+            "score": round(score * 100, 1),
+            "feedback": feedback
+        })
+
+    session["submitted"] = True
+
+    return {
+        "test_id": req.test_id,
+        "difficulty": session["difficulty"],
+        "total_questions": 30,
+        "mcq_correct": mcq_correct,
+        "score": round(total_score / 30 * 100, 2),
+        "timed_out": timed_out,
+        "results": results
+    }

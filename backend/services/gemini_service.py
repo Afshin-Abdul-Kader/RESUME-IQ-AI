@@ -11,24 +11,25 @@ client = genai.Client(api_key=API_KEY) if API_KEY else None
 def gemini_ready():
     return client is not None
 
-async def ask_gemini(system_instruction: str, prompt: str) -> str:
+async def ask_gemini(system_instruction, prompt, response_mime_type=None):
     if not client:
-        return ("Gemini is not configured yet. Add GEMINI_API_KEY to your .env file, "
-                "restart the server, and try again.")
-    try:
-        response = await client.aio.models.generate_content(
-            model=MODEL,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                system_instruction=system_instruction,
-                temperature=0.35,
-                max_output_tokens=2200
-            )
-        )
-        return response.text or "I couldn't generate a response. Please try again."
-    except Exception as exc:
-        return f"Gemini request failed. Check your API key, model access and quota. Details: {str(exc)[:300]}"
+        raise RuntimeError("GEMINI_API_KEY is missing. Add it to your .env file.")
 
+    config_options = {
+        "system_instruction": system_instruction,
+        "temperature": 0.2,
+    }
+
+    if response_mime_type:
+        config_options["response_mime_type"] = response_mime_type
+
+    response = await client.aio.models.generate_content(
+        model=MODEL,
+        contents=prompt,
+        config=types.GenerateContentConfig(**config_options),
+    )
+
+    return response.text or ""
 async def ask_json(system_instruction: str, prompt: str, fallback):
     raw = await ask_gemini(
         system_instruction + "\nReturn only valid JSON. Do not use markdown fences.",
