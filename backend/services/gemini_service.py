@@ -1,20 +1,30 @@
 import os
+import json
+import re
+
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
 load_dotenv()
+
 API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+
 client = genai.Client(api_key=API_KEY) if API_KEY else None
 
-def gemini_ready():
+
+def gemini_ready() -> bool:
     return client is not None
 
+
 async def ask_gemini(system_instruction: str, prompt: str) -> str:
+
     if not client:
-        return ("Gemini is not configured yet. Add GEMINI_API_KEY to your .env file, "
-                "restart the server, and try again.")
+        raise RuntimeError(
+            "Gemini is not configured. Add GEMINI_API_KEY to your .env file."
+        )
+
     try:
         response = await client.aio.models.generate_content(
             model=MODEL,
@@ -25,23 +35,57 @@ async def ask_gemini(system_instruction: str, prompt: str) -> str:
                 max_output_tokens=2200
             )
         )
-        return response.text or "I couldn't generate a response. Please try again."
-    except Exception as exc:
-        return f"Gemini request failed. Check your API key, model access and quota. Details: {str(exc)[:300]}"
 
-async def ask_json(system_instruction: str, prompt: str, fallback):
-    raw = await ask_gemini(
-        system_instruction + "\nReturn only valid JSON. Do not use markdown fences.",
-        prompt
-    )
-    import json, re
+        if not response.text:
+            raise RuntimeError("Gemini returned an empty response.")
+
+        return response.text.strip()
+
+    except Exception as exc:
+        raise RuntimeError(
+            f"Gemini request failed: {str(exc)[:300]}"
+        ) from exc
+
+
+def extract_json(raw: str):
+    """Safely extract JSON from a model response."""
+
+    raw = raw.strip()
+
+    # Remove Markdown code fences if present.
+    raw = re.sub(r"^```(?:json)?\s*", "", raw)
+    raw = re.sub(r"\s*```$", "", raw)
+
     try:
         return json.loads(raw)
-    except Exception:
-        match = re.search(r"\{.*\}|\[.*\]", raw, re.S)
-        if match:
+    except json.JSONDecodeError:
+        pass
+
+    # Locate a JSON object or array in the response.
+    decoder = json.JSONDecoder()
+
+    for index, character in enumerate(raw):
+        if character in "{[":
             try:
-                return json.loads(match.group(0))
-            except Exception:
-                pass
-    return fallback
+                result, _ = decoder.raw_decode(raw[index:])
+                return result
+            except json.JSONDecodeError:
+                continue
+
+    raise ValueError("Gemini returned invalid JSON.")
+
+
+async def ask_json(system_instruction: str, prompt: str, fallback):
+
+    try:
+        raw = await ask_gemini(
+            system_instruction
+            + "\nReturn only valid JSON. Do not use Markdown fences.",
+            prompt
+        )
+
+        return extract_json(raw)
+
+    except Exception as exc:
+        print(f"[ResumeIQ AI] JSON generation failed: {exc}")
+        return fallback
